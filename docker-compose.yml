@@ -1,23 +1,45 @@
+name: teacherdb
+
 services:
-  teacherdb:
+  app:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: teacherdb
-    ports:
-      - "3050:3050"   # 网页端口
-      - "3051:3051"   # API 端口
-    environment:
-      # 数据目录（容器内路径，与 Dockerfile 中 ENV 一致）
-      JIANTI_DATA_DIR: /app/data
-      # 长期部署建议固定加密密钥，避免重建容器后 API Key 无法解密
-      # MODEL_KEY_ENCRYPTION_SECRET: "请替换为足够长的随机字符串"
-      # 模型调用限流（默认 50 RPM，可按需调整）
-      # JIANTI_MODEL_RPM: "50"
-    volumes:
-      # 持久化题库、原卷、页面图、密钥材料等全部数据
-      - ./data:/app/data
-    env_file:
-      # 首次使用前复制 .env.example 为 .env 并按需填入模型 API 等配置
-      - .env
+      target: runner
+      args:
+        WITH_CHROMIUM: ${WITH_CHROMIUM:-1}
+    image: ${TEACHERDB_IMAGE:-teacherdb:local}
     restart: unless-stopped
+    init: true
+    ports:
+      # 默认只绑定本机；局域网访问时设置 JIANTI_WEB_BIND=0.0.0.0。
+      - "${JIANTI_WEB_BIND:-127.0.0.1}:${TEACHERDB_PORT:-3050}:3050"
+    environment:
+      JIANTI_DEPLOYMENT_MODE: ${JIANTI_DEPLOYMENT_MODE:-local}
+      JIANTI_DATABASE_PROVIDER: sqlite
+      JIANTI_DATA_DIR: /data
+      JIANTI_WEB_HOST: 0.0.0.0
+      JIANTI_WEB_PORT: "3050"
+      JIANTI_API_PORT: "3051"
+      JIANTI_RUNTIME_LOG_DIR: /data/logs
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3050}
+      JIANTI_MODEL_RPM: ${JIANTI_MODEL_RPM:-50}
+      MODEL_KEY_ENCRYPTION_SECRET: ${MODEL_KEY_ENCRYPTION_SECRET:-}
+      # 远端模式（JIANTI_DEPLOYMENT_MODE=remote）所需的登录服务参数。
+      JIANTI_AUTH_SECRET: ${JIANTI_AUTH_SECRET:-}
+      JIANTI_AUTH_ISSUER: ${JIANTI_AUTH_ISSUER:-}
+      JIANTI_AUTH_AUDIENCE: ${JIANTI_AUTH_AUDIENCE:-}
+      CHROMIUM_EXECUTABLE_PATH: /usr/bin/chromium
+      # 由 docker-compose.processor.yml 覆盖；留空表示不启用 Python 处理服务。
+      JIANTI_DOCUMENT_PROCESSOR_URL: ${JIANTI_DOCUMENT_PROCESSOR_URL:-}
+      JIANTI_PROCESSOR_TOKEN: ${JIANTI_PROCESSOR_TOKEN:-}
+    volumes:
+      - teacherdb-data:/data
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  teacherdb-data:

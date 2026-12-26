@@ -139,6 +139,48 @@ npm run local
 npm run local:python
 ```
 
+### 方式三：Docker / Docker Compose
+
+仓库提供多阶段 `Dockerfile`、`docker-compose.yml`、可选的 `docker-compose.processor.yml` 与 `.dockerignore`。镜像内置 Chromium 和中文字体，PDF 导出开箱即用；默认只绑定宿主机 `127.0.0.1`。
+
+```bash
+cp .env.example .env       # 可选：填写 MODEL_KEY_ENCRYPTION_SECRET 等
+docker compose up -d --build
+```
+
+打开 <http://localhost:3050>。题库、附件与运行日志保存在命名卷 `teacherdb-data`（容器内 `/data`）。
+
+| 场景 | 命令 |
+| --- | --- |
+| 查看日志 | `docker compose logs -f app` |
+| 备份数据 | `docker compose exec app npm run backup`，再 `docker compose cp app:/app/backups ./backups` |
+| 停止 / 停止并删除数据 | `docker compose down` / `docker compose down -v` |
+| 局域网访问 | `JIANTI_WEB_BIND=0.0.0.0 docker compose up -d`，端口由 `TEACHERDB_PORT`（默认 `3050`）控制 |
+| 精简镜像（无 PDF 导出） | `WITH_CHROMIUM=0 docker compose build` |
+| 直接使用已发布镜像 | `TEACHERDB_IMAGE=ghcr.io/<owner>/<repo>:latest docker compose pull && docker compose up -d` |
+
+说明：
+
+- 容器以 UID `1000` 的 `node` 用户运行，命名卷会继承镜像内 `/data` 的权限。改用宿主机目录时先 `mkdir -p data && sudo chown -R 1000:1000 data`，再把 compose 中的 `teacherdb-data:/data` 改为 `./data:/data`。
+- `JIANTI_DEPLOYMENT_MODE=local` 适合单教师本机使用。把端口暴露到公网前，请切换到 `remote` 模式并配置反向代理和鉴权。
+- 需要 Word 导入或后台 PDF 分页时，启用 Python 处理服务（含 LibreOffice，镜像较大）：
+
+```bash
+printf 'JIANTI_PROCESSOR_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+docker compose -f docker-compose.yml -f docker-compose.processor.yml up -d --build
+```
+
+#### 自动构建与推送镜像
+
+`.github/workflows/docker.yml` 在推送到 `main` / `master`、推送 `v*` 标签或手动触发时，构建 `linux/amd64` 与 `linux/arm64` 镜像并推送到 GitHub Container Registry（无需额外 Secrets，使用 `GITHUB_TOKEN`）：
+
+| 镜像 | 内容 |
+| --- | --- |
+| `ghcr.io/<owner>/<repo>` | 主应用，含 Chromium 与中文字体 |
+| `ghcr.io/<owner>/<repo>-processor` | 可选 Python 处理服务 |
+
+`<owner>/<repo>` 是仓库全名的小写形式。首次推送后，在仓库 **Settings → Actions → General → Workflow permissions** 选择 **Read and write permissions**，并在 **Packages** 中按需把镜像设为 public；私有镜像拉取前需执行 `docker login ghcr.io`。打 `v1.2.3` 标签会同时生成 `v1.2.3`、`1.2` 与 `latest`。
+
 ### 不用 API Key 也能验证安装
 
 首次启动后，在工作台导入一份一两页、未加密的 PDF。打开原卷，看到分页预览和「等待配置模型」，就说明上传、分页和保存都已跑通。配置模型后，从这份原卷开始识别即可，无需再上传。
@@ -264,7 +306,7 @@ docs/         功能清单、Word 专题说明与截图
 ### 当前边界
 - 默认纯 Node 模式支持 PDF 和图片组卷；Word 导入需要 Python 模式，旧版 `.doc` 和固定版式 Word 试卷还需本机安装 LibreOffice。
 - 自动跨页合并只检查相邻下一页；极少数跨三页以上或题号模糊的题目需人工微调。
-- 服务端 PDF 导出依赖 Chromium 系浏览器；极简 Linux 容器需自行安装并配置 `CHROMIUM_EXECUTABLE_PATH`。
+- 服务端 PDF 导出依赖 Chromium 系浏览器；官方 Docker 镜像已内置 Chromium 与中文字体，`WITH_CHROMIUM=0` 构建的精简镜像或其它极简容器需自行安装并配置 `CHROMIUM_EXECUTABLE_PATH`。
 - AI 识题仍可能存在误差，正式印发前建议在审核页核对关键公式、题图与答案。
 
 ### 相关文档

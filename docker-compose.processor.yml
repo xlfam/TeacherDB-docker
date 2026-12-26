@@ -1,0 +1,30 @@
+# 可选叠加文件：启用 Python 文档处理服务（Word 导入、后台 PDF 分页）。
+#
+#   printf 'JIANTI_PROCESSOR_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
+#   docker compose -f docker-compose.yml -f docker-compose.processor.yml up -d --build
+#
+# 该镜像包含 LibreOffice 与中文字体，体积明显大于主镜像。
+
+services:
+  app:
+    environment:
+      JIANTI_DOCUMENT_PROCESSOR_URL: http://processor:3052
+      JIANTI_PROCESSOR_TOKEN: ${JIANTI_PROCESSOR_TOKEN:?请在 .env 中设置至少 32 字符的 JIANTI_PROCESSOR_TOKEN}
+
+  processor:
+    build:
+      context: .
+      target: processor
+    image: ${TEACHERDB_PROCESSOR_IMAGE:-teacherdb-processor:local}
+    restart: unless-stopped
+    init: true
+    environment:
+      JIANTI_PROCESSOR_TOKEN: ${JIANTI_PROCESSOR_TOKEN:?请在 .env 中设置至少 32 字符的 JIANTI_PROCESSOR_TOKEN}
+    expose:
+      - "3052"
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
