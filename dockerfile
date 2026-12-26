@@ -1,31 +1,45 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim
 
-# 安装基础工具；如果后续启用 Word 导入（Python 模式），可取消对 python3/pip 的注释
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    # python3 \
-    # python3-pip \
-    # libreoffice \   # 如需在容器内直接导出 PDF，取消此行注释
-    && rm -rf /var/lib/apt/lists/*
+# ---------- Stage 1: 安装依赖 ----------
+FROM node:22-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
 
+# ---------- Stage 2: 构建应用 ----------
+FROM node:22-alpine AS builder
 WORKDIR /app
 
-# 先复制依赖清单，充分利用构建缓存
-COPY package.json package-lock.json* ./
-RUN npm ci --include=dev --include=optional
-
-# 复制项目源码
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# 生产构建（TypeScript / Next.js 等编译产物）
+# 关闭 Next.js 构建时的遥测，减少噪音
+ENV NEXT_TELEMETRY_DISABLED=1
+
 RUN npm run build
 
-# 数据目录（通过 JIANTI_DATA_DIR 指定，compose 中会挂载此目录）
-ENV JIANTI_DATA_DIR=/app/data
-RUN mkdir -p /app/data
+# ---------- Stage 3: 最小运行环境 ----------
+FROM node:22-alpine AS runner
+WORKDIR /app
 
-EXPOSE 3050 3051
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# 生产启动命令（对应 README 中的 npm run build && npm start）
-CMD ["npm", "start"]
+# 创建非 root 用户
+RUN addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nextjs
+
+# 只复制 standalone 输出、静态资源和 public
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+
+# TeacherDB 默认使用 3050，同时兼容 PORT 环境变量
+ENV PORT=3050
+ENV HOSTNAME="0.0.0.0"
+
+EXPOSE 3050
+
+CMD ["node", "server.js"]
