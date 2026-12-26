@@ -1,0 +1,153 @@
+name: Docker image
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose*.yml"
+      - ".github/workflows/docker.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "app/**"
+      - "components/**"
+      - "db/**"
+      - "lib/**"
+      - "server/**"
+      - "scripts/**"
+      - "public/**"
+      - "processor/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: runner
+            image_suffix: ""
+          - target: processor
+            image_suffix: "-processor"
+    steps:
+      - uses: actions/checkout@v4
+
+      # GHCR 拒绝大写名称，这里统一转小写。
+      - name: Compute image name
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          echo "IMAGE_BASE=ghcr.io/${owner}/${repo,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_BASE }}${{ matrix.image_suffix }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.title=TeacherDB
+            org.opencontainers.image.description=教师题库：识题、审校、组卷与导出
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
+
+  smoke:
+    name: Smoke test (linux/amd64)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build app image for local run
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          platforms: linux/amd64
+          load: true
+          tags: teacherdb:smoke
+          cache-from: type=gha
+          provenance: false
+
+      - name: Check non-root user, Chromium and CJK fonts
+        run: |
+          test "$(docker run --rm --entrypoint id teacherdb:smoke -u)" = "1000"
+          docker run --rm --entrypoint /usr/bin/chromium teacherdb:smoke --version
+          test -n "$(docker run --rm --entrypoint fc-list teacherdb:smoke :lang=zh)"
+
+      - name: Start container and wait for readiness
+        run: |
+          docker run -d --name teacherdb-smoke \
+            -p 127.0.0.1:3050:3050 \
+            -e MODEL_KEY_ENCRYPTION_SECRET=smoke-test-secret-0123456789abcdef \
+            teacherdb:smoke
+          for attempt in $(seq 1 90); do
+            if curl -fsS "http://127.0.0.1:3050/api/ready?dependencies=1" -o /tmp/ready.json; then
+              cat /tmp/ready.json
+              break
+            fi
+            sleep 2
+          done
+          test -s /tmp/ready.json
+          curl -fsS http://127.0.0.1:3050/ -o /dev/null
+
+      - name: Container logs
+        if: failure()
+        run: docker logs teacherdb-smoke
+
+      - name: Remove container
+        if: always()
+        run: docker rm -f teacherdb-smoke
