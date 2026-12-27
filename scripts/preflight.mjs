@@ -17,7 +17,8 @@ export function checkRuntime({ nodeOnly = false, build = true } = {}) {
     try {
       const packages = require("../package.json");
       for (const name of Object.keys(packages.dependencies)) {
-        if (!name.startsWith("@types/")) require.resolve(name);
+        // pdfjs-dist 的默认入口是完整构建，运行时只使用 legacy/build；lucide-react 已编译进 .next。
+        if (!name.startsWith("@types/") && name !== "pdfjs-dist" && name !== "lucide-react") require.resolve(name);
       }
       if (build) for (const name of ["typescript", "@tailwindcss/postcss", "tailwindcss"]) require.resolve(name);
       require.resolve("pdfjs-dist/legacy/build/pdf.mjs");
