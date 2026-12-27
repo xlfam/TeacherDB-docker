@@ -27,7 +27,7 @@ export async function GET(request: Request, context: { params: Promise<{ paperId
   printUrl.searchParams.set("token", token);
   if (requestUrl.searchParams.get("answers") === "1") printUrl.searchParams.set("answers", "1");
   try {
-    const pdf = await renderUrlToPdf(printUrl.toString());
+    const pdf = await renderUrlToPdf(printUrl.toString(), 60000, request.headers.get("cookie"));
     const filename = `${safeFilename(paper.title)}${requestUrl.searchParams.get("answers") === "1" ? "-解析答案" : ""}.pdf`;
     return new Response(new Uint8Array(pdf), {
       headers: {

@@ -14,6 +14,7 @@ import {
   FolderOpen,
   House,
   ClipboardCheck,
+  LogOut,
   Settings2,
   Menu,
   X,
@@ -57,7 +58,7 @@ const navigation = [
   { href: "/settings/usage", label: "模型用量", icon: BarChart3 },
 ];
 
-export function AppShell({ children, initialMode, initialScope }: { children: React.ReactNode; initialMode: TeacherMode; initialScope: EducationScope }) {
+export function AppShell({ children, initialMode, initialScope, loginEnabled = false }: { children: React.ReactNode; initialMode: TeacherMode; initialScope: EducationScope; loginEnabled?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mode, setModeState] = useState<TeacherMode>(initialMode);
@@ -133,7 +134,7 @@ export function AppShell({ children, initialMode, initialScope }: { children: Re
     },
   }), [mode, modeChanging, pathname, router]);
 
-  if (/^\/papers\/[^/]+\/print$/.test(pathname) || /^\/assignments\/[^/]+\/answer-sheet$/.test(pathname)) return <>{children}</>;
+  if (pathname === "/login" || /^\/papers\/[^/]+\/print$/.test(pathname) || /^\/assignments\/[^/]+\/answer-sheet$/.test(pathname)) return <>{children}</>;
 
   return (
     <TeacherModeContext.Provider value={modeValue}><EducationScopeContext.Provider value={scope}>
@@ -221,6 +222,11 @@ export function AppShell({ children, initialMode, initialScope }: { children: Re
             })}
             </div>)}
           </nav>
+          {loginEnabled && (
+            <form action="/api/auth/logout" method="post" className="shell-logout">
+              <button type="submit"><i><LogOut size={18} /></i><span>退出登录</span></button>
+            </form>
+          )}
           <div className="sidebar-footnote">
             {mode === "school" ? "出题 · 批改 · 教学分析" : "从原卷到题库"}
           </div>

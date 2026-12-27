@@ -1,5 +1,6 @@
 import "server-only";
 
+import { SESSION_COOKIE, cookieValue } from "./auth";
 import { findChromium } from "./chromium.mjs";
 import { chromium } from "playwright-core";
 
@@ -16,7 +17,7 @@ export function chromiumExecutable() {
   return detected;
 }
 
-export async function renderUrlToPdf(url: string, timeoutMs = 60000) {
+export async function renderUrlToPdf(url: string, timeoutMs = 60000, cookieHeader?: string | null) {
   globalThis.__JIANTI_ACTIVE_PDF_EXPORTS__ ??= 0;
   if (globalThis.__JIANTI_ACTIVE_PDF_EXPORTS__ >= 2) throw new PdfExportBusyError("PDF 生成任务较多，请稍后重试");
   globalThis.__JIANTI_ACTIVE_PDF_EXPORTS__ += 1;
@@ -25,8 +26,19 @@ export async function renderUrlToPdf(url: string, timeoutMs = 60000) {
   try {
     browser = await chromium.launch({ executablePath: chromiumExecutable(), headless: true, timeout: timeoutMs });
     const exportBrowser = browser;
+    const context = await exportBrowser.newContext();
+    const sessionCookie = cookieValue(cookieHeader, SESSION_COOKIE);
+    if (sessionCookie) {
+      const printUrl = new URL(url);
+      await context.addCookies([{
+        name: SESSION_COOKIE,
+        value: sessionCookie,
+        url: printUrl.origin,
+        secure: printUrl.protocol === "https:",
+      }]);
+    }
     const work = async () => {
-      const page = await exportBrowser.newPage();
+      const page = await context.newPage();
       page.setDefaultTimeout(timeoutMs);
       // Measure in print media from the start, with no UI or screen-only background.
       await page.emulateMedia({ media: "print" });

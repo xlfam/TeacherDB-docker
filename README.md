@@ -144,11 +144,11 @@ npm run local:python
 仓库提供多阶段 `Dockerfile`、`docker-compose.yml`、可选的 `docker-compose.processor.yml` 与 `.dockerignore`。镜像内置 Chromium（无头模式）和中文字体，PDF 导出开箱即用；默认只绑定宿主机 `127.0.0.1`。
 
 ```bash
-cp .env.example .env       # 可选：填写 MODEL_KEY_ENCRYPTION_SECRET 等
+cp .env.example .env       # 编辑 .env，设置 TEACHERDB_AUTH_PASSWORD（必填）等
 docker compose up -d --build
 ```
 
-打开 <http://localhost:3050>。题库、附件与运行日志保存在命名卷 `teacherdb-data`（容器内 `/data`）。
+打开 <http://localhost:3050>，使用 `.env` 中设置的账号密码登录。账号由 `TEACHERDB_AUTH_USERNAME`（默认 `admin`）设置，密码由 `TEACHERDB_AUTH_PASSWORD` 设置；密码未设置时 `docker compose` 会拒绝启动。题库、附件与运行日志保存在命名卷 `teacherdb-data`（容器内 `/data`）。
 
 | 场景 | 命令 |
 | --- | --- |
@@ -163,7 +163,8 @@ docker compose up -d --build
 说明：
 
 - 容器以 UID `1000` 的 `node` 用户运行，命名卷会继承镜像内 `/data` 的权限。改用宿主机目录时先 `mkdir -p data && sudo chown -R 1000:1000 data`，再把 compose 中的 `teacherdb-data:/data` 改为 `./data:/data`。
-- `JIANTI_DEPLOYMENT_MODE=local` 适合单教师本机使用。把端口暴露到公网前，请切换到 `remote` 模式并配置反向代理和鉴权。
+- 登录页只提供账号密码登录，不提供注册功能；修改密码后已有登录会话会全部失效。本地开发不设置 `JIANTI_AUTH_PASSWORD` 时保持免登录，便于调试；使用 Compose 部署时密码为必填项。`JIANTI_DEPLOYMENT_MODE=remote` 仍使用外部登录服务签发的 JWT，不启用这套单账号登录。
+- `JIANTI_DEPLOYMENT_MODE=local` 适合单教师本机使用。把端口暴露到公网前，请配置 HTTPS 反向代理；多用户场景请切换到 `remote` 模式。
 - 镜像里最占空间的是 Chromium、Noto CJK 字体和运行时依赖。镜像会移除容器内的 npm、类型声明、source map、PDF.js 的非 legacy 构建、docx 的 UMD/IIFE 打包文件、已编译进前端产物的图标库、构建期依赖以及 Chromium 非英文语言包；`WITH_CHROMIUM=0` 会去掉浏览器和字体（PDF 导出不可用），可再减少约 500 MB。
 - 需要 Word 导入或后台 PDF 分页时，启用 Python 处理服务（含 LibreOffice，镜像较大）：
 

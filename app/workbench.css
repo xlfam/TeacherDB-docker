@@ -38,6 +38,10 @@
 .shell-ui .side-nav a.active { color: #164331; background: #e5efe8; box-shadow: none; font-weight: 600; }
 .shell-ui .side-nav a.active i { background: transparent; color: inherit; }
 .shell-ui .side-nav a:hover:not(.active) { background: #23483c; color: white; }
+.shell-ui .shell-logout { margin-top: 10px; padding: 0 2px; }
+.shell-ui .shell-logout button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #c0d1c8; font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.shell-ui .shell-logout button i { display: grid; place-items: center; width: 18px; height: 18px; flex: 0 0 auto; }
+.shell-ui .shell-logout button:hover { background: #23483c; color: white; }
 .shell-ui .sidebar-footnote { display: block; padding: 24px 10px 0; margin-top: auto; color: #b0c7bc; font-size: 12px; }
 .shell-mode-error { color: #f5cfb4; font-size: 12px; }
 

@@ -1,0 +1,29 @@
+[1227/145252.209:ERROR:content\browser\network_sandbox.cc:514] Failed to create network context data directory C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Network: 拒绝访问。 (0x5)
+[1227/145252.210:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Code Cache\js
+[1227/145252.210:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Code Cache\wasm
+[1227/145252.213:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Code Cache\js
+[1227/145252.215:ERROR:net\disk_cache\simple\simple_backend_impl.cc:749] Simple Cache Backend: wrong file structure on disk: 1 path: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Code Cache\js
+[1227/145252.220:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 系统找不到指定的路径。 (0x3)
+[1227/145252.225:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Code Cache\wasm
+[1227/145252.225:ERROR:net\disk_cache\disk_cache.cc:293] Unable to create cache
+[1227/145252.225:ERROR:net\disk_cache\simple\simple_backend_impl.cc:749] Simple Cache Backend: wrong file structure on disk: 1 path: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Code Cache\wasm
+[1227/145252.225:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 系统找不到指定的路径。 (0x3)
+[1227/145252.225:ERROR:net\disk_cache\disk_cache.cc:293] Unable to create cache
+[1227/145252.227:ERROR:content\browser\network_sandbox_grant_result_helper.cc:108] Encountered error while migrating network context data or granting sandbox access for C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-t2KD2R\Default\Network. Result: 2: 操作成功完成。 (0x0)
+[1227/145252.443:INFO:CONSOLE:3] "--playwright--set--content--c7556c8d89c68c8c83ae54068ce0ebcb--", source:  (3)
+[1227/145252.537:ERROR:content\browser\devtools\devtools_stream_file.cc:72] Failed to create temporary file: FILE_ERROR_ACCESS_DENIED
+[1227/145318.202:ERROR:content\browser\network_sandbox.cc:514] Failed to create network context data directory C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Network: 拒绝访问。 (0x5)
+[1227/145318.203:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Code Cache\wasm
+[1227/145318.203:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Code Cache\js
+[1227/145318.204:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Code Cache\wasm
+[1227/145318.205:ERROR:net\disk_cache\simple\simple_backend_impl.cc:749] Simple Cache Backend: wrong file structure on disk: 1 path: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Code Cache\wasm
+[1227/145318.206:ERROR:net\disk_cache\simple\simple_backend_impl.cc:81] Failed to create directory: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Code Cache\js
+[1227/145318.206:ERROR:net\disk_cache\simple\simple_backend_impl.cc:749] Simple Cache Backend: wrong file structure on disk: 1 path: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Code Cache\js
+[1227/145318.207:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 系统找不到指定的路径。 (0x3)
+[1227/145318.208:ERROR:net\disk_cache\disk_cache.cc:293] Unable to create cache
+[1227/145318.208:ERROR:net\disk_cache\cache_util_win.cc:25] Unable to move the cache: 系统找不到指定的路径。 (0x3)
+[1227/145318.209:ERROR:net\disk_cache\disk_cache.cc:293] Unable to create cache
+[1227/145318.219:ERROR:content\browser\network_sandbox_grant_result_helper.cc:108] Encountered error while migrating network context data or granting sandbox access for C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\Network. Result: 2: 操作成功完成。 (0x0)
+[1227/145318.381:INFO:CONSOLE:3] "--playwright--set--content--58daf8c23b158138a05065164be0418f--", source:  (3)
+[1227/145318.432:ERROR:content\browser\devtools\devtools_stream_file.cc:72] Failed to create temporary file: FILE_ERROR_ACCESS_DENIED
+[1227/145321.242:WARNING:components\leveldb_proto\internal\leveldb_database.cc:102] Unable to open C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\PersistentOriginTrials: IO error: C:\Users\徐启\AppData\Local\Temp\playwright_chromiumdev_profile-kByijO\Default\PersistentOriginTrials/LOCK: File not found. (ChromeMethodBFE: 15::LockFile::4)

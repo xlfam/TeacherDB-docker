@@ -116,6 +116,7 @@ COPY --from=prod-deps --chown=node:node /app/package.json ./package.json
 COPY --from=prod-deps --chown=node:node /app/next.config.mjs ./next.config.mjs
 COPY --from=prod-deps --chown=node:node /app/tsconfig.json ./tsconfig.json
 COPY --from=prod-deps --chown=node:node /app/instrumentation.ts ./instrumentation.ts
+COPY --from=prod-deps --chown=node:node /app/proxy.ts ./proxy.ts
 COPY --from=prod-deps --chown=node:node /app/app ./app
 COPY --from=prod-deps --chown=node:node /app/components ./components
 COPY --from=prod-deps --chown=node:node /app/lib ./lib

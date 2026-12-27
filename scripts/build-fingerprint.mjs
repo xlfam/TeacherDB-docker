@@ -12,7 +12,7 @@ export async function buildFingerprint(root) {
     }
   }
   for (const directory of ["app", "components", "lib", "db", "server", "public"]) await walk(directory);
-  files.push("package-lock.json", "next.config.ts", "tsconfig.json", "postcss.config.mjs");
+  files.push("package-lock.json", "next.config.mjs", "tsconfig.json", "postcss.config.mjs");
   for (const entry of await readdir(root, { withFileTypes: true })) if (entry.isFile() && entry.name.startsWith(".env")) files.push(entry.name);
   const hash = createHash("sha256");
   hash.update(process.version);

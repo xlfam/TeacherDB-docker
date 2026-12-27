@@ -5,6 +5,7 @@ import "katex/dist/katex.min.css";
 import { AppShell } from "../components/AppShell";
 import { RuntimeDiagnostics } from "../components/RuntimeDiagnostics";
 import { getTeacherMode } from "../lib/backend-data";
+import { loginEnabled } from "../lib/auth";
 import "./globals.css";
 import "./resource-management.css";
 import "./workbench.css";
@@ -33,11 +34,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const requestHeaders = await headers();
+  const authEnabled = loginEnabled();
   const anonymousRemote = process.env.JIANTI_DEPLOYMENT_MODE === "remote" && !requestHeaders.get("authorization") && !requestHeaders.get("cookie")?.includes("jianti-session=");
   const initialMode = anonymousRemote ? "personal" : await getTeacherMode(requestHeaders.get("oai-authenticated-user-id") ?? "local-demo");
   return (
     <html lang="zh-CN">
-      <body><RuntimeDiagnostics /><UndoDeleteProvider><AppShell initialMode={initialMode} initialScope={scopeFromCookieHeader(requestHeaders.get("cookie"))}>{children}</AppShell></UndoDeleteProvider></body>
+      <body><RuntimeDiagnostics /><UndoDeleteProvider><AppShell initialMode={initialMode} initialScope={scopeFromCookieHeader(requestHeaders.get("cookie"))} loginEnabled={authEnabled}>{children}</AppShell></UndoDeleteProvider></body>
     </html>
   );
 }

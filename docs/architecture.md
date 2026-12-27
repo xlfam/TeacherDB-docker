@@ -50,7 +50,9 @@
 
 同一服务器可以分别运行 `npm run api`、`npm run worker`、Next Web 和 `python -m uvicorn processor.main:app`。API 与 Worker 共享同一本地磁盘上的 `JIANTI_DATA_DIR`；SQLite 阶段不适合多台主机通过网络文件系统同时写入。
 
-设置 `JIANTI_DEPLOYMENT_MODE=remote`，同时设置 `JIANTI_AUTH_SECRET`（至少 32 字符）、`JIANTI_AUTH_ISSUER`、`JIANTI_AUTH_AUDIENCE`。外部登录服务签发 HS256 JWT，包含 `sub`、`exp`、`iss`、`aud`，可选 `nbf`。API 验证 Bearer 或 `jianti-session` Cookie，再将 `sub` 放入每次请求独立的租户上下文。来自浏览器的 `oai-authenticated-user-id` 无法覆盖身份。此阶段未提供用户注册/登录 UI；Cookie 由登录服务设置 HttpOnly、Secure 和合适的 SameSite。
+本地模式可选启用单账号登录页：设置 `JIANTI_AUTH_PASSWORD`（`JIANTI_AUTH_USERNAME` 默认 `admin`）后，Next Web 通过 `proxy.ts` 拦截页面和 API，未登录页面跳转到 `/login`，未登录 API 返回 401。登录成功后由 Web 设置带 HMAC 签名的 `teacherdb-session` HttpOnly Cookie（7 天），并在转发给 API 的请求头中写入固定的 `oai-authenticated-user-id: local-demo`；不提供注册功能。没有设置密码时保持原有的免登录本地模式。
+
+设置 `JIANTI_DEPLOYMENT_MODE=remote`，同时设置 `JIANTI_AUTH_SECRET`（至少 32 字符）、`JIANTI_AUTH_ISSUER`、`JIANTI_AUTH_AUDIENCE`。外部登录服务签发 HS256 JWT，包含 `sub`、`exp`、`iss`、`aud`，可选 `nbf`。API 验证 Bearer 或 `jianti-session` Cookie，再将 `sub` 放入每次请求独立的租户上下文。来自浏览器的 `oai-authenticated-user-id` 无法覆盖身份。远端模式使用外部登录服务提供的登录界面，不启用本地单账号登录。
 
 Web 与 API 都需设置 remote 模式。外部只发布 Web/反向代理 HTTPS，API 和 FastAPI 留在私有网络；`APP_BASE_URL` 必须设置为 Web 可达的地址。API/Worker 共享固定 `MODEL_KEY_ENCRYPTION_SECRET`，Worker/FastAPI 共享 `JIANTI_PROCESSOR_TOKEN`。服务器需有 Chromium 才能导出成卷 PDF。
 

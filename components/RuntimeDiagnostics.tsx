@@ -1,9 +1,12 @@
 "use client";
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { reportBrowserRuntime } from "../lib/browser-runtime";
 
 export function RuntimeDiagnostics() {
+  const pathname = usePathname();
   useEffect(() => {
+    if (pathname.startsWith("/login")) return;
     reportBrowserRuntime("start");
     const timer = window.setInterval(() => reportBrowserRuntime("sample"), 15000);
     const error = () => reportBrowserRuntime("error");
@@ -18,6 +21,6 @@ export function RuntimeDiagnostics() {
       window.removeEventListener("unhandledrejection", rejected);
       window.removeEventListener("pagehide", hidden);
     };
-  }, []);
+  }, [pathname]);
   return null;
 }
