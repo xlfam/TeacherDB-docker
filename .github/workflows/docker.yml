@@ -61,7 +61,6 @@ jobs:
           repo="${GITHUB_REPOSITORY#*/}"
           echo "IMAGE_BASE=ghcr.io/${owner}/${repo,,}" >> "$GITHUB_ENV"
 
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
       - name: Log in to GHCR
@@ -93,7 +92,7 @@ jobs:
         with:
           context: .
           target: ${{ matrix.target }}
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -122,10 +121,26 @@ jobs:
           cache-from: type=gha
           provenance: false
 
+      - name: Record image size
+        run: |
+          docker images teacherdb:smoke --format 'image={{.Repository}}:{{.Tag}} size={{.Size}}'
+          {
+            echo "### App 镜像体积"
+            echo '```'
+            docker images teacherdb:smoke --format '{{.Repository}}:{{.Tag}}  {{.Size}}'
+            echo '```'
+            echo '<details><summary>各层占用（前 12 层）</summary>'
+            echo ''
+            echo '```'
+            docker history --no-trunc --format '{{.Size}} | {{.CreatedBy}}' teacherdb:smoke | head -12
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check non-root user, Chromium and CJK fonts
         run: |
           test "$(docker run --rm --entrypoint id teacherdb:smoke -u)" = "1000"
-          docker run --rm --entrypoint /usr/bin/chromium teacherdb:smoke --version
+          docker run --rm --entrypoint sh teacherdb:smoke -c 'test -x "$CHROMIUM_EXECUTABLE_PATH" && "$CHROMIUM_EXECUTABLE_PATH" --version'
           test -n "$(docker run --rm --entrypoint fc-list teacherdb:smoke :lang=zh)"
 
       - name: Start container and wait for readiness
