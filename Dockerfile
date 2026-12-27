@@ -40,10 +40,34 @@ RUN npm run build \
 # Runtime node_modules: dev deps and build caches stripped.
 # ---------------------------------------------------------------------------
 FROM builder AS prod-deps
+# next start 读取 .mjs 配置，不需要 SWC；ESM 构建产物、文档与实验性
+# React 包只在 `next build` 阶段使用，运行时可以全部删掉。类型声明、source map、
+# PDF.js 的普通构建、docx 的 UMD/IIFE 打包以及 better-sqlite3 的源码同样只在
+# 构建/开发期有用。
 RUN npm prune --omit=dev \
  && npm cache clean --force \
- && find node_modules -type f \( -name '*.map' -o -name '*.md' \) -delete \
- && find .next -type f -name '*.map' -delete
+ && find node_modules -type f \( -name '*.map' -o -name '*.md' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -delete \
+ && find .next -type f -name '*.map' -delete \
+ && rm -rf node_modules/@next/swc-* \
+      node_modules/@types \
+      node_modules/playwright node_modules/@playwright \
+      node_modules/next/dist/esm node_modules/next/dist/docs \
+      node_modules/next/dist/compiled/next-devtools \
+      node_modules/next/dist/compiled/@vercel \
+      node_modules/next/dist/compiled/react-dom-experimental \
+      node_modules/next/dist/compiled/react-server-dom-turbopack-experimental \
+      node_modules/next/dist/compiled/react-server-dom-webpack-experimental \
+      node_modules/pdfjs-dist/build \
+      node_modules/pdfjs-dist/web \
+      node_modules/pdfjs-dist/image_decoders \
+      node_modules/pdfjs-dist/types \
+      node_modules/lucide-react \
+      node_modules/better-sqlite3/deps \
+      node_modules/better-sqlite3/src \
+      node_modules/playwright-core/lib/vite \
+      node_modules/playwright-core/types \
+ && find node_modules/docx/dist -type f \( -name '*.umd.cjs' -o -name '*.iife.js' \) -delete \
+ && find node_modules/pdfjs-dist/legacy/build -type f \( -name 'pdf.min.mjs' -o -name 'pdf.sandbox*' \) -delete
 
 # ---------------------------------------------------------------------------
 # Application image (default target).
@@ -69,10 +93,14 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends ca-certificates; \
     if [ "$WITH_CHROMIUM" = "1" ]; then \
       apt-get install -y --no-install-recommends chromium fontconfig fonts-noto-cjk fonts-dejavu-core; \
+      find /usr/lib/chromium/locales -type f ! -name 'en-US.pak' -delete 2>/dev/null || true; \
+      rm -rf /usr/share/doc/chromium* /usr/share/chromium; \
     fi; \
     rm -rf /var/lib/apt/lists/*; \
     mkdir -p /data/logs /app/.runtime /app/backups; \
-    chown -R node:node /data /app/.runtime /app/backups
+    chown -R node:node /data /app/.runtime /app/backups; \
+    rm -rf /usr/local/lib/node_modules \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # Only files the Node runtime actually reads. tests/, docs/, .github/ and the
 # Python processor stay out of this image.
@@ -80,7 +108,7 @@ COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=prod-deps --chown=node:node /app/.next ./.next
 COPY --from=prod-deps --chown=node:node /app/public ./public
 COPY --from=prod-deps --chown=node:node /app/package.json ./package.json
-COPY --from=prod-deps --chown=node:node /app/next.config.ts ./next.config.ts
+COPY --from=prod-deps --chown=node:node /app/next.config.mjs ./next.config.mjs
 COPY --from=prod-deps --chown=node:node /app/tsconfig.json ./tsconfig.json
 COPY --from=prod-deps --chown=node:node /app/instrumentation.ts ./instrumentation.ts
 COPY --from=prod-deps --chown=node:node /app/app ./app
@@ -113,7 +141,8 @@ WORKDIR /srv
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates passwd libreoffice-writer fonts-noto-cjk fonts-dejavu-core fonts-liberation \
+      ca-certificates passwd libreoffice-writer-nogui fonts-noto-cjk fonts-dejavu-core fonts-liberation \
+ && rm -rf /usr/lib/libreoffice/share/gallery /usr/lib/libreoffice/help \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --create-home --uid 10001 jianti
 
