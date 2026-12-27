@@ -33,7 +33,12 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM node-base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build \
+# next.config.mjs 是可选配置。仓库漏传该文件时生成空配置，
+# 避免 runner 阶段 COPY 失败，同时不改变 Next.js 的默认行为。
+RUN if [ ! -f next.config.mjs ]; then \
+      printf '/** @type {import("next").NextConfig} */\nconst nextConfig = {};\n\nexport default nextConfig;\n' > next.config.mjs; \
+    fi \
+ && npm run build \
  && rm -rf .next/cache
 
 # ---------------------------------------------------------------------------
